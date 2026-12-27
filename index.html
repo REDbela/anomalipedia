@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANOMALİ REHBERİ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&family=Protest+Revolution:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face {
+  font-family: 'Protest Revolution';
+  src: url('fonts/Protest-Revolution-Regular.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --bg:#101010; --panel:#1a1a1a; --line:#2a2a2a; --text:#d6d6d6; --muted:#7a7a7a; }
+* { box-sizing:border-box; margin:0; padding:0; -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; -webkit-user-drag:none; user-drag:none; }
+html { overflow-y:scroll; }
+body { background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.6; min-height:100vh; overflow-x:hidden; -webkit-user-select:none; user-select:none; }
+body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.05; mix-blend-mode:overlay; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.wrap { max-width:1100px; margin:0 auto; padding:0 24px; position:relative; z-index:2; }
+.title { font-family:'Protest Revolution','Cinzel',serif; font-weight:700; font-size:clamp(24px,4vw,40px); letter-spacing:4px; color:#ececec; text-align:center; padding:48px 0 32px; }
+.card { display:grid; grid-template-columns:65% 35%; gap:32px; padding:48px 0; border-bottom:1px solid var(--line); align-items:center; min-height:85vh; }
+.card .media { width:100%; aspect-ratio:4/3; max-height:75vh; background:#0a0a0a; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.card .media img { width:100%; height:100%; object-fit:contain; display:block; -webkit-user-drag:none; user-drag:none; -webkit-user-select:none; user-select:none; }
+.card .media .placeholder { font-size:11px; letter-spacing:2px; color:#3a3a3a; text-transform:uppercase; }
+.card .body { display:flex; flex-direction:column; gap:14px; }
+.card .num { font-family:'JetBrains Mono',monospace; font-weight:600; font-size:clamp(15px,1.6vw,20px); letter-spacing:4px; color:#8a3a3a; text-transform:uppercase; }
+.card .name { font-family:'Protest Revolution','Cinzel',serif; font-weight:700; font-size:clamp(26px,3vw,34px); letter-spacing:2px; color:#ececec; line-height:1.15; }
+@media (max-width:640px) {
+  .card {
+    display: flex;
+    flex-direction: column-reverse;
+    min-height: auto;
+    padding: 32px 0;
+    gap: 24px;
+    align-items: center;
+  }
+  .card .media {
+    width: 100%;
+    max-height: 55vh;
+  }
+  .card .body {
+    gap: 10px;
+    text-align: center;
+    align-items: center;
+  }
+  .scroll-controls { display:none !important; }
+}
+#loader { position:fixed; inset:0; background:var(--bg); z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+#loader .bar { width:260px; height:2px; background:#2a2a2a; margin-top:16px; overflow:hidden; position:relative; }
+#loader .fill { position:absolute; left:0; top:0; height:100%; background:#8a3a3a; width:0%; transition:width 0.2s ease; }
+#loader .pct { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:2px; color:var(--muted); margin-top:8px; }
+.scroll-controls { position:fixed; right:32px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:16px; z-index:30; pointer-events:auto; }
+.scroll-btn { width:52px; height:52px; background:#1a1a1a; border:1px solid #2a2a2a; color:#d6d6d6; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1; transition:all 0.2s ease; }
+.scroll-btn:hover { background:#242424; border-color:#3a3a3a; color:#ececec; }
+.scroll-btn:active { transform:scale(0.95); }
+.scroll-btn.up { border-bottom:none; }
+.scroll-btn.down { border-top:none; }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="loader">
+  <div style="font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--muted); text-transform:uppercase;">GIF ÖNBELLEME</div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="pct" id="pct">%0</div>
+</div>
+<div class="wrap">
+  <h1 class="title">ANOMALİ REHBERİ</h1>
+  <main id="list"></main>
+</div>
+<div class="scroll-controls">
+  <button class="scroll-btn up" id="btn-up">▲</button>
+  <button class="scroll-btn down" id="btn-down">▼</button>
+</div>
+<script>
+// Protest Revolution font (yerel dosya: fonts/Protest-Revolution-Regular.woff2)
+const link = document.createElement('link');
+link.rel = 'stylesheet';
+link.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap';
+document.head.appendChild(link);
+
+const ANOMALIES = [
+  { id: 1,  name: "TABLO",                 image: "tablo.gif" },
+  { id: 2,  name: "HAVUZ BOŞLUĞU",         image: "havuz boşluğu.gif" },
+  { id: 3,  name: "HAVUZ GİDERİ",          image: "HAVUZ GİDERİ.gif" },
+  { id: 4,  name: "PİGLİN KAFASI",         image: "PİGLİN KAFASI.gif" },
+  { id: 5,  name: "CİLALI BAKIR IZGARA",   image: "CİLALI BAKIR IZGARA.gif" },
+  { id: 6,  name: "EJDERHA YUMURTASI",     image: "EJDERHA YUMURTASI.gif" },
+  { id: 7,  name: "IŞIKLAR",               image: "IŞIKLAR.gif" },
+  { id: 8,  name: "YAPRAKLAR",             image: "YAPRAKLAR.gif" },
+  { id: 9,  name: "GÖZLEMCİLER",           image: "GÖZLEMCİLER.gif" },
+  { id: 10, name: "ZIRH ASKISI",           image: "ZIRH ASKISI.gif" },
+  { id: 11, name: "SU RENGİ",              image: "SU RENGİ.gif" },
+  { id: 12, name: "SİS",                   image: "SİS.gif" },
+  { id: 13, name: "HEDEF",                 image: "HEDEF.gif" },
+  { id: 14, name: "END ÇUBUĞU",            image: "END ÇUBUĞU.gif" },
+  { id: 15, name: "TUZAK KAPISI",          image: "TUZAK KAPISI.gif" },
+  { id: 16, name: "HAVUZ IŞIKLARI",        image: "HAVUZ IŞIKLARI.gif" },
+  { id: 17, name: "DEMİR KAPI",            image: "DEMİR KAPI.gif" },
+  { id: 18, name: "TÜM TAVAN",             image: "TÜM TAVAN.gif" },
+  { id: 19, name: "HAVUZ İÇİ OCAK",        image: "HAVUZ İÇİ OCAK.gif" },
+  { id: 20, name: "ÇÖMLEK",                image: "ÇÖMLEK.gif" },
+  { id: 21, name: "KAPI KOLU",             image: "KAPI KOLU.gif" },
+  { id: 22, name: "MERDİVEN",              image: "MERDİVEN.gif" },
+  { id: 23, name: "SUYU SİL",              image: "SUYU SİL.gif" },
+  { id: 24, name: "FAZLADAN SU",           image: "FAZLADAN SU.gif" },
+  { id: 25, name: "KÖŞE DÜĞMESİ",          image: "KÖŞE DÜĞMESİ.gif" },
+  { id: 26, name: "YOL ÜZERİ BARİYER",     image: "YOL ÜZERİ BARİYER.gif" },
+  { id: 27, name: "KÖŞE BOŞLUĞU",          image: "KÖŞE BOŞLUĞU.gif" },
+  { id: 28, name: "REDSTONE MEŞALESİ",     image: "REDSTONE MEŞALESİ.gif" },
+  { id: 29, name: "SAKSI",                 image: "SAKSI.gif" },
+  { id: 30, name: "PİSTON AŞAĞI",          image: "PİSTON AŞAĞI.gif" },
+  { id: 31, name: "ODADAKİ PLAKA",         image: "ODADAKİ PLAKA.gif" },
+];
+
+const list = document.getElementById('list');
+const fill = document.getElementById('fill');
+const pctEl = document.getElementById('pct');
+const loader = document.getElementById('loader');
+
+let loaded = 0;
+const total = ANOMALIES.length;
+function progress(done) {
+  const p = Math.round((done / total) * 100);
+  fill.style.width = p + '%';
+  pctEl.textContent = '%' + p;
+}
+
+const imgs = [];
+ANOMALIES.forEach((a, i) => {
+  const img = new Image();
+  img.src = a.image;
+  img.onload = () => { loaded++; progress(loaded); if (loaded === total) finish(); };
+  img.onerror = () => { loaded++; progress(loaded); if (loaded === total) finish(); };
+  imgs.push(img);
+});
+
+function finish() {
+  ANOMALIES.forEach((a, i) => {
+    const num = String(a.id).padStart(2, '0');
+    const card = document.createElement('article');
+    card.className = 'card';
+    const media = document.createElement('div');
+    media.className = 'media';
+    const img = document.createElement('img');
+    img.alt = a.name;
+    img.loading = 'lazy';
+    img.draggable = false;
+    img.dataset.gif = imgs[i].src;
+    img.src = '';
+    media.appendChild(img);
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML = `<div class="num">ANOMALİ #${num}</div><div class="name">${a.name}</div>`;
+    card.appendChild(media);
+    card.appendChild(body);
+    list.appendChild(card);
+  });
+  loader.classList.add('hidden');
+  observeGIFs();
+  initScrollButtons();
+}
+
+function observeGIFs() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const img = entry.target.querySelector('img');
+      if (entry.isIntersecting) {
+        if (img.dataset.gif && img.src !== img.dataset.gif) img.src = img.dataset.gif;
+      } else {
+        if (img.src && img.dataset.gif) img.src = '';
+      }
+    });
+  }, { threshold: 0.001, rootMargin: '0px' });
+  document.querySelectorAll('.card').forEach(card => observer.observe(card));
+}
+
+// Sabit kaydırma butonları (sadece masaüstü)
+function initScrollButtons() {
+  let cards = [];
+
+  const upBtn = document.getElementById('btn-up');
+  const downBtn = document.getElementById('btn-down');
+
+  function refreshCards() {
+    cards = Array.from(document.querySelectorAll('.card'));
+  }
+
+  function scrollToIndex(index) {
+    if (index < 0 || index >= cards.length) return;
+    cards[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  upBtn.addEventListener('click', () => {
+    refreshCards();
+    let closest = 0;
+    let minDiff = Infinity;
+    cards.forEach((card, i) => {
+      const diff = Math.abs(card.getBoundingClientRect().top);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = i;
+      }
+    });
+    if (closest > 0) scrollToIndex(closest - 1);
+  });
+
+  downBtn.addEventListener('click', () => {
+    refreshCards();
+    let closest = 0;
+    let minDiff = Infinity;
+    cards.forEach((card, i) => {
+      const diff = Math.abs(card.getBoundingClientRect().top);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = i;
+      }
+    });
+    if (closest < cards.length - 1) scrollToIndex(closest + 1);
+  });
+
+  refreshCards();
+}
+</script>
+</body>
+</html>
